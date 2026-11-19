@@ -80,7 +80,78 @@ def build():
 </head>
 <body class="min-h-screen bg-railora-softbg text-railora-text antialiased">
 
-  <div class="min-h-screen flex flex-col lg:flex-row">
+  <!-- ================= AUTHENTICATION GATE SCREEN ================= -->
+  <!-- This is displayed FIRST before any contents are revealed! -->
+  <div id="auth-gate-screen" class="min-h-screen flex items-center justify-center p-4 sm:p-6 bg-gradient-to-br from-red-50 via-white to-red-100/50">
+    <div class="max-w-md w-full bg-white border border-railora-border rounded-3xl shadow-2xl p-6 sm:p-8 space-y-6">
+      
+      <!-- Brand Logo Header -->
+      <div class="text-center space-y-2">
+        <img src="{logo_data_uri}" alt="RAILORA" class="h-14 mx-auto object-contain">
+        <h2 class="text-2xl font-black text-railora-text tracking-tight pt-1">Welcome to RAILORA</h2>
+        <p class="text-xs text-railora-muted">Sign in or create an account to access the complete Railway, Metro & Transit Companion.</p>
+      </div>
+
+      <!-- Auth Mode Toggle (Sign In vs Create Account) -->
+      <div class="flex p-1 bg-railora-softbg rounded-2xl border border-railora-border text-xs font-bold">
+        <button type="button" onclick="setAuthMode('login')" id="btn-gate-login" class="flex-1 py-2.5 rounded-xl text-white bg-railora-red shadow-xs transition-all">
+          Sign In
+        </button>
+        <button type="button" onclick="setAuthMode('signup')" id="btn-gate-signup" class="flex-1 py-2.5 rounded-xl text-railora-muted hover:text-railora-text transition-all">
+          Create Account
+        </button>
+      </div>
+
+      <!-- Auth Form -->
+      <form onsubmit="handleGateAuth(event)" class="space-y-4 text-xs font-semibold">
+        
+        <!-- Name field for Sign Up -->
+        <div id="gate-name-group" class="hidden space-y-1">
+          <label class="block text-railora-text uppercase tracking-wider text-[11px] font-bold">Full Name</label>
+          <input type="text" id="gate-name" placeholder="e.g. Sreedhar Kumar" class="w-full p-3 bg-railora-softbg border border-railora-border rounded-xl text-xs font-semibold focus:outline-none focus:border-railora-red">
+        </div>
+
+        <!-- Email Field -->
+        <div class="space-y-1">
+          <label class="block text-railora-text uppercase tracking-wider text-[11px] font-bold">Email Address</label>
+          <input type="email" id="gate-email" required placeholder="traveler@example.com" value="traveler@railora.app" class="w-full p-3 bg-railora-softbg border border-railora-border rounded-xl text-xs font-semibold focus:outline-none focus:border-railora-red">
+        </div>
+
+        <!-- Password Field -->
+        <div class="space-y-1">
+          <label class="block text-railora-text uppercase tracking-wider text-[11px] font-bold">Password</label>
+          <input type="password" id="gate-password" required placeholder="••••••••" value="railora2026" class="w-full p-3 bg-railora-softbg border border-railora-border rounded-xl text-xs font-semibold focus:outline-none focus:border-railora-red">
+        </div>
+
+        <!-- Feedback Alert Box -->
+        <div id="gate-feedback" class="hidden p-3 rounded-xl text-xs font-bold text-center"></div>
+
+        <!-- Primary Action Button -->
+        <button type="submit" id="gate-submit-btn" class="w-full py-3.5 bg-railora-red hover:bg-railora-darkred text-white text-xs font-black uppercase tracking-wider rounded-xl shadow-md transition-all">
+          Sign In & Unlock Platform
+        </button>
+
+        <!-- One-Click Instant Demo Access -->
+        <div class="pt-2 border-t border-railora-border space-y-2">
+          <button type="button" onclick="quickGuestAccess()" class="w-full py-2.5 bg-railora-softbg hover:bg-red-50 text-railora-text hover:text-railora-red border border-railora-border font-bold rounded-xl text-xs transition-colors flex items-center justify-center space-x-2">
+            <span>⚡ Instant One-Click Traveler Access</span>
+          </button>
+          <p class="text-[10px] text-center text-railora-muted">Default credentials pre-filled. Tap above for immediate preview.</p>
+        </div>
+
+      </form>
+
+      <!-- Helplines Footer -->
+      <div class="p-2.5 rounded-xl bg-red-50 border border-red-100 text-[10px] text-center text-railora-darkred font-bold">
+        24x7 Emergency Transit Support: Railway 139 | Police 1512
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ================= MAIN APPLICATION CONTENT WRAPPER ================= -->
+  <!-- Hidden by default until login is successful! -->
+  <div id="app-content-wrapper" class="hidden min-h-screen flex flex-col lg:flex-row">
 
     <!-- MOBILE TOP BAR (visible only on mobile/tablet < lg) -->
     <header class="lg:hidden sticky top-0 z-40 bg-white border-b border-railora-border px-4 py-3 flex items-center justify-between shadow-2xs">
@@ -250,7 +321,7 @@ def build():
             Plan Journey
           </button>
 
-          <!-- Sign In / User Pill -->
+          <!-- Sign Out / Profile Pill -->
           <div id="top-auth-btn">
             <button onclick="toggleAuthModal()" class="px-3.5 py-1.5 text-xs font-semibold border border-railora-border hover:border-railora-red rounded-xl text-railora-text transition-colors">
               Sign In
@@ -924,7 +995,7 @@ def build():
     <span class="w-2 h-2 rounded-full bg-white animate-ping"></span>
   </button>
 
-  <!-- Auth Modal -->
+  <!-- Auth Modal (Profile & Session Manager once signed in) -->
   <div id="auth-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
     <div class="bg-white rounded-3xl max-w-sm w-full p-6 space-y-4 border border-railora-border shadow-2xl">
       <div class="flex items-center justify-between border-b border-railora-border pb-3">
@@ -943,10 +1014,10 @@ def build():
         </div>
         <div class="pt-2 space-y-2">
           <button onclick="saveUserSession()" class="w-full py-2.5 bg-railora-red hover:bg-railora-darkred text-white font-bold rounded-xl text-xs shadow-md transition-colors">
-            Save Traveler Session
+            Update Profile Info
           </button>
-          <button onclick="logoutSession()" class="w-full py-2 bg-railora-softbg text-railora-muted hover:text-railora-red font-semibold rounded-xl text-xs transition-colors">
-            Sign Out
+          <button onclick="logoutSession()" class="w-full py-2.5 bg-red-50 text-railora-red hover:bg-red-100 font-bold rounded-xl text-xs transition-colors border border-red-200">
+            Sign Out & Return to Login
           </button>
         </div>
       </div>
@@ -970,6 +1041,131 @@ def build():
       myjourneys: 'My Journeys Dashboard',
       safety: 'Passenger Safety & Emergency Hub'
     }};
+
+    // Authentication Gate Logic
+    let currentAuthMode = 'login';
+
+    function setAuthMode(mode) {{
+      currentAuthMode = mode;
+      const loginBtn = document.getElementById('btn-gate-login');
+      const signupBtn = document.getElementById('btn-gate-signup');
+      const nameGroup = document.getElementById('gate-name-group');
+      const submitBtn = document.getElementById('gate-submit-btn');
+
+      if (mode === 'signup') {{
+        loginBtn.className = 'flex-1 py-2.5 rounded-xl text-railora-muted hover:text-railora-text transition-all';
+        signupBtn.className = 'flex-1 py-2.5 rounded-xl text-white bg-railora-red shadow-xs transition-all';
+        nameGroup.classList.remove('hidden');
+        submitBtn.innerText = 'Create Account & Unlock Platform';
+      }} else {{
+        loginBtn.className = 'flex-1 py-2.5 rounded-xl text-white bg-railora-red shadow-xs transition-all';
+        signupBtn.className = 'flex-1 py-2.5 rounded-xl text-railora-muted hover:text-railora-text transition-all';
+        nameGroup.classList.add('hidden');
+        submitBtn.innerText = 'Sign In & Unlock Platform';
+      }}
+    }}
+
+    function handleGateAuth(e) {{
+      if (e) e.preventDefault();
+      const email = document.getElementById('gate-email').value.trim();
+      const password = document.getElementById('gate-password').value.trim();
+      const name = document.getElementById('gate-name').value.trim() || 'Traveler';
+
+      if (!email || !password) {{
+        showGateFeedback('Please enter both email and password.', 'error');
+        return;
+      }}
+
+      // Create session
+      const user = {{
+        name: currentAuthMode === 'signup' ? name : (email.split('@')[0] || 'Traveler'),
+        email: email
+      }};
+      localStorage.setItem('railora_user', JSON.stringify(user));
+      showGateFeedback('Authentication successful! Loading RAILORA...', 'success');
+
+      setTimeout(() => {{
+        unlockPlatform(user);
+      }}, 350);
+    }}
+
+    function quickGuestAccess() {{
+      const user = {{ name: 'Sreedhar Kumar', email: 'traveler@railora.app' }};
+      localStorage.setItem('railora_user', JSON.stringify(user));
+      showGateFeedback('Instant traveler access granted!', 'success');
+      setTimeout(() => {{
+        unlockPlatform(user);
+      }}, 300);
+    }}
+
+    function showGateFeedback(msg, type) {{
+      const fb = document.getElementById('gate-feedback');
+      fb.className = 'p-3 rounded-xl text-xs font-bold text-center block';
+      if (type === 'error') {{
+        fb.classList.add('bg-red-50', 'text-red-700', 'border', 'border-red-200');
+      }} else {{
+        fb.classList.add('bg-green-50', 'text-green-700', 'border', 'border-green-200');
+      }}
+      fb.innerText = msg;
+    }}
+
+    function unlockPlatform(user) {{
+      const gate = document.getElementById('auth-gate-screen');
+      const app = document.getElementById('app-content-wrapper');
+      
+      if (gate) gate.classList.add('hidden');
+      if (app) app.classList.remove('hidden');
+
+      // Update sidebar user label
+      const sidebarUser = document.getElementById('sidebar-user-label');
+      if (sidebarUser) sidebarUser.innerText = user.name || 'Traveler';
+
+      // Update top header button
+      const topAuth = document.getElementById('top-auth-btn');
+      if (topAuth) {{
+        topAuth.innerHTML = `
+          <button onclick="toggleAuthModal()" class="text-xs font-bold text-railora-red bg-red-50 border border-red-200 px-3 py-1.5 rounded-xl hover:bg-red-100 transition-colors">
+            Hi, ${{user.name || 'Traveler'}}
+          </button>
+        `;
+      }}
+
+      // Pre-fill profile modal fields
+      const authName = document.getElementById('auth-name');
+      const authEmail = document.getElementById('auth-email');
+      if (authName) authName.value = user.name || '';
+      if (authEmail) authEmail.value = user.email || '';
+
+      // Initialize tabs & datasets
+      renderPlanResults();
+      executeTrack();
+      renderNearbyFood();
+      calculateBudget();
+      renderStationGuide();
+      fetchLiveWeather();
+    }}
+
+    function logoutSession() {{
+      localStorage.removeItem('railora_user');
+      
+      // Hide application content and display authentication gate
+      const app = document.getElementById('app-content-wrapper');
+      const gate = document.getElementById('auth-gate-screen');
+      if (app) app.classList.add('hidden');
+      if (gate) gate.classList.remove('hidden');
+
+      // Close profile modal if open
+      const authModal = document.getElementById('auth-modal');
+      if (authModal && !authModal.classList.contains('hidden')) {{
+        authModal.classList.add('hidden');
+      }}
+
+      // Reset feedback
+      const fb = document.getElementById('gate-feedback');
+      if (fb) fb.className = 'hidden';
+
+      alert('You have signed out. Please sign in to access the platform.');
+    }}
 
     // Tab switching
     function switchTab(tabId) {{
@@ -1902,11 +2098,12 @@ def build():
       }}
     }}
 
-    // User session
+    // User session management
     function saveUserSession() {{
       const name = document.getElementById('auth-name').value || 'Traveler';
       const email = document.getElementById('auth-email').value || 'traveler@example.com';
-      localStorage.setItem('railora_user', JSON.stringify({{ name, email }}));
+      const user = {{ name, email }};
+      localStorage.setItem('railora_user', JSON.stringify(user));
       
       const label = document.getElementById('sidebar-user-label');
       if (label) label.innerText = name;
@@ -1920,46 +2117,21 @@ def build():
         `;
       }}
       toggleAuthModal();
-      alert('Welcome to RAILORA, ' + name + '!');
+      alert('Profile updated for ' + name + '!');
     }}
 
-    function logoutSession() {{
-      localStorage.removeItem('railora_user');
-      const label = document.getElementById('sidebar-user-label');
-      if (label) label.innerText = 'Sign In / Profile';
-      
-      const topBtn = document.getElementById('top-auth-btn');
-      if (topBtn) {{
-        topBtn.innerHTML = `
-          <button onclick="toggleAuthModal()" class="px-3.5 py-1.5 text-xs font-semibold border border-railora-border hover:border-railora-red rounded-xl text-railora-text transition-colors">
-            Sign In
-          </button>
-        `;
-      }}
-      toggleAuthModal();
-      alert('Signed out successfully.');
-    }}
-
-    // Initialize on load
+    // Check Auth on initial load
     window.onload = function() {{
-      renderPlanResults();
-      executeTrack();
-      renderNearbyFood();
-      calculateBudget();
-      renderStationGuide();
-      fetchLiveWeather();
       const u = JSON.parse(localStorage.getItem('railora_user') || 'null');
-      if (u) {{
-        const label = document.getElementById('sidebar-user-label');
-        if (label) label.innerText = u.name;
-        const topBtn = document.getElementById('top-auth-btn');
-        if (topBtn) {{
-          topBtn.innerHTML = `
-            <button onclick="toggleAuthModal()" class="text-xs font-bold text-railora-red bg-red-50 border border-red-200 px-3 py-1.5 rounded-xl hover:bg-red-100 transition-colors">
-              Hi, ${{u.name}}
-            </button>
-          `;
-        }}
+      if (u && u.email) {{
+        // User is already signed in -> unlock platform directly
+        unlockPlatform(u);
+      }} else {{
+        // No session -> display login/sign-in screen first and keep contents hidden!
+        const gate = document.getElementById('auth-gate-screen');
+        const app = document.getElementById('app-content-wrapper');
+        if (gate) gate.classList.remove('hidden');
+        if (app) app.classList.add('hidden');
       }}
     }};
   </script>
@@ -1987,7 +2159,7 @@ def build():
     with open(path4, "w", encoding="utf-8") as f:
         f.write(html_content)
 
-    print("Success: Generated Left-Sidebar website at:")
+    print("Success: Generated Auth-Gate website at:")
     print(" 1.", path1)
     print(" 2.", path2)
     print(" 3.", path3)
