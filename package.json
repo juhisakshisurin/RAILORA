@@ -1,0 +1,23 @@
+{
+  "name": "railora",
+  "version": "1.0.0",
+  "description": "RAILORA — Complete Railway, Metro & AI-Powered Journey Companion",
+  "private": true,
+  "scripts": {
+    "install:all": "cd frontend && npm install",
+    "build": "cd frontend && npm run build",
+    "frontend:dev": "cd frontend && npm run dev",
+    "backend:start": "python backend/app.py",
+    "preview": "cd frontend && npm run preview"
+  },
+  "keywords": [
+    "railway",
+    "metro",
+    "chennai-metro",
+    "indian-railways",
+    "journey-planner",
+    "ai-travel-assistant"
+  ],
+  "author": "RAILORA Team",
+  "license": "MIT"
+}
