@@ -23,6 +23,27 @@ railway, metro, chennai-metro, cmrl, journey-planner, train-tracking, multimodal
 - **Passenger Safety**: 24x7 verified emergency numbers (139, 1512, 1090, 112).
 - **Multilingual Assistant**: Travel queries answered in English, Tamil, and Hindi.
 
+## Deploy to Vercel
+
+### Option A: 1-Click Import from GitHub (Recommended)
+1. Push this repository to your GitHub: `https://github.com/juhisakshisurin/RAILORA`
+2. Go to [vercel.com/new](https://vercel.com/new) and sign in with GitHub.
+3. Choose the `RAILORA` repository from the list and click **Import**.
+4. Leave all settings default (Vercel will automatically read `vercel.json`, `index.html`, and `api/`).
+5. Click **Deploy**. Your app will be instantly live on the global Vercel Edge Network at `https://railora.vercel.app`!
+
+### Option B: Deploy via Vercel CLI
+Open your terminal in the `RAILORA` project folder and run:
+```bash
+# 1. Install or run Vercel CLI
+npx vercel
+
+# 2. Follow the prompt to authenticate with your Vercel account
+# 3. Select project settings (accept defaults: enter to confirm)
+# 4. Deploy to production
+npx vercel --prod
+```
+
 ## How to Implement and Run
 
 ### 1. Direct Web Preview (No server needed)

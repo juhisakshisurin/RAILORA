@@ -4,11 +4,9 @@
   "description": "RAILORA — Complete Railway, Metro & AI-Powered Journey Companion",
   "private": true,
   "scripts": {
-    "install:all": "cd frontend && npm install",
-    "build": "cd frontend && npm run build",
-    "frontend:dev": "cd frontend && npm run dev",
-    "backend:start": "python backend/app.py",
-    "preview": "cd frontend && npm run preview"
+    "build": "echo 'RAILORA ready for deployment'",
+    "start": "python backend/app.py",
+    "backend:start": "python backend/app.py"
   },
   "keywords": [
     "railway",
