@@ -81,18 +81,18 @@ def build():
 <body class="min-h-screen bg-railora-softbg text-railora-text antialiased">
 
   <!-- ================= AUTHENTICATION GATE SCREEN ================= -->
-  <!-- This is displayed FIRST before any contents are revealed! -->
-  <div id="auth-gate-screen" class="min-h-screen flex items-center justify-center p-4 sm:p-6 bg-gradient-to-br from-red-50 via-white to-red-100/50">
+  <!-- Displayed FIRST. User MUST enter their own email/phone and password to unlock! -->
+  <div id="auth-gate-screen" class="min-h-screen flex items-center justify-center p-4 sm:p-6 bg-gradient-to-br from-red-50 via-white to-red-100/60">
     <div class="max-w-md w-full bg-white border border-railora-border rounded-3xl shadow-2xl p-6 sm:p-8 space-y-6">
       
       <!-- Brand Logo Header -->
       <div class="text-center space-y-2">
         <img src="{logo_data_uri}" alt="RAILORA" class="h-14 mx-auto object-contain">
         <h2 class="text-2xl font-black text-railora-text tracking-tight pt-1">Welcome to RAILORA</h2>
-        <p class="text-xs text-railora-muted">Sign in or create an account to access the complete Railway, Metro & Transit Companion.</p>
+        <p class="text-xs text-railora-muted">Please sign in or create an account with your email or phone number to view journey schedules, metro routes & tracking.</p>
       </div>
 
-      <!-- Auth Mode Toggle (Sign In vs Create Account) -->
+      <!-- Auth Mode Switcher (Sign In vs Create Account) -->
       <div class="flex p-1 bg-railora-softbg rounded-2xl border border-railora-border text-xs font-bold">
         <button type="button" onclick="setAuthMode('login')" id="btn-gate-login" class="flex-1 py-2.5 rounded-xl text-white bg-railora-red shadow-xs transition-all">
           Sign In
@@ -102,42 +102,39 @@ def build():
         </button>
       </div>
 
-      <!-- Auth Form -->
+      <!-- Auth Form (Completely EMPTY fields by default - user must supply their own details!) -->
       <form onsubmit="handleGateAuth(event)" class="space-y-4 text-xs font-semibold">
         
         <!-- Name field for Sign Up -->
         <div id="gate-name-group" class="hidden space-y-1">
-          <label class="block text-railora-text uppercase tracking-wider text-[11px] font-bold">Full Name</label>
-          <input type="text" id="gate-name" placeholder="e.g. Sreedhar Kumar" class="w-full p-3 bg-railora-softbg border border-railora-border rounded-xl text-xs font-semibold focus:outline-none focus:border-railora-red">
+          <label class="block text-railora-text uppercase tracking-wider text-[11px] font-bold">Your Full Name</label>
+          <input type="text" id="gate-name" placeholder="Enter your full name" autocomplete="name" class="w-full p-3 bg-railora-softbg border border-railora-border rounded-xl text-xs font-semibold text-railora-text focus:outline-none focus:border-railora-red">
         </div>
 
-        <!-- Email Field -->
+        <!-- Email Address OR Phone Number Field -->
         <div class="space-y-1">
-          <label class="block text-railora-text uppercase tracking-wider text-[11px] font-bold">Email Address</label>
-          <input type="email" id="gate-email" required placeholder="traveler@example.com" value="traveler@railora.app" class="w-full p-3 bg-railora-softbg border border-railora-border rounded-xl text-xs font-semibold focus:outline-none focus:border-railora-red">
+          <label class="block text-railora-text uppercase tracking-wider text-[11px] font-bold">Email Address or Phone Number</label>
+          <input type="text" id="gate-identifier" required placeholder="Enter email (e.g. name@example.com) or 10-digit mobile number" autocomplete="username" class="w-full p-3 bg-railora-softbg border border-railora-border rounded-xl text-xs font-semibold text-railora-text focus:outline-none focus:border-railora-red">
         </div>
 
-        <!-- Password Field -->
+        <!-- Password Field with Visibility Toggle -->
         <div class="space-y-1">
-          <label class="block text-railora-text uppercase tracking-wider text-[11px] font-bold">Password</label>
-          <input type="password" id="gate-password" required placeholder="••••••••" value="railora2026" class="w-full p-3 bg-railora-softbg border border-railora-border rounded-xl text-xs font-semibold focus:outline-none focus:border-railora-red">
+          <div class="flex items-center justify-between">
+            <label class="block text-railora-text uppercase tracking-wider text-[11px] font-bold">Password</label>
+            <button type="button" onclick="togglePasswordVisibility()" id="btn-pw-toggle" class="text-[10px] text-railora-muted hover:text-railora-red font-bold">
+              👁 Show Password
+            </button>
+          </div>
+          <input type="password" id="gate-password" required placeholder="Enter your password" autocomplete="current-password" class="w-full p-3 bg-railora-softbg border border-railora-border rounded-xl text-xs font-semibold text-railora-text focus:outline-none focus:border-railora-red">
         </div>
 
         <!-- Feedback Alert Box -->
         <div id="gate-feedback" class="hidden p-3 rounded-xl text-xs font-bold text-center"></div>
 
-        <!-- Primary Action Button -->
+        <!-- Primary Submit Button -->
         <button type="submit" id="gate-submit-btn" class="w-full py-3.5 bg-railora-red hover:bg-railora-darkred text-white text-xs font-black uppercase tracking-wider rounded-xl shadow-md transition-all">
           Sign In & Unlock Platform
         </button>
-
-        <!-- One-Click Instant Demo Access -->
-        <div class="pt-2 border-t border-railora-border space-y-2">
-          <button type="button" onclick="quickGuestAccess()" class="w-full py-2.5 bg-railora-softbg hover:bg-red-50 text-railora-text hover:text-railora-red border border-railora-border font-bold rounded-xl text-xs transition-colors flex items-center justify-center space-x-2">
-            <span>⚡ Instant One-Click Traveler Access</span>
-          </button>
-          <p class="text-[10px] text-center text-railora-muted">Default credentials pre-filled. Tap above for immediate preview.</p>
-        </div>
 
       </form>
 
@@ -150,7 +147,7 @@ def build():
   </div>
 
   <!-- ================= MAIN APPLICATION CONTENT WRAPPER ================= -->
-  <!-- Hidden by default until login is successful! -->
+  <!-- Kept hidden until the user successfully authenticates! -->
   <div id="app-content-wrapper" class="hidden min-h-screen flex flex-col lg:flex-row">
 
     <!-- MOBILE TOP BAR (visible only on mobile/tablet < lg) -->
@@ -276,13 +273,18 @@ def build():
       <!-- Sidebar Bottom: Traveler Profile & Helpline -->
       <div class="p-3 border-t border-railora-border bg-white space-y-2">
         <div id="auth-sidebar-btn">
-          <button onclick="toggleAuthModal()" class="w-full flex items-center justify-between p-2.5 rounded-xl border border-railora-border hover:border-railora-red text-xs font-semibold text-railora-text transition-colors">
-            <div class="flex items-center space-x-2">
-              <span class="w-7 h-7 rounded-full bg-red-50 text-railora-red font-bold flex items-center justify-center text-xs">👤</span>
-              <span id="sidebar-user-label">Sign In / Profile</span>
-            </div>
-            <span class="text-railora-muted text-xs">➔</span>
-          </button>
+          <div class="flex items-center space-x-1.5">
+            <button onclick="toggleAuthModal()" class="flex-1 flex items-center justify-between p-2.5 rounded-xl border border-railora-border hover:border-railora-red text-xs font-semibold text-railora-text transition-colors">
+              <div class="flex items-center space-x-2">
+                <span class="w-7 h-7 rounded-full bg-red-50 text-railora-red font-bold flex items-center justify-center text-xs">👤</span>
+                <span id="sidebar-user-label" class="truncate max-w-[110px]">Sign In / Profile</span>
+              </div>
+              <span class="text-railora-muted text-xs">➔</span>
+            </button>
+            <button onclick="logoutSession()" class="p-2.5 rounded-xl border border-railora-border hover:border-red-400 hover:bg-red-50 text-railora-muted hover:text-railora-red text-xs font-bold transition-colors" title="Lock Platform & Sign Out">
+              🚪
+            </button>
+          </div>
         </div>
         <div class="text-[10px] text-center text-railora-muted font-bold py-1 bg-railora-softbg rounded-lg border border-railora-border">
           Emergency: <a href="tel:139" class="text-railora-red hover:underline font-black">139</a> | <a href="tel:1512" class="text-railora-red hover:underline font-black">1512</a>
@@ -1005,12 +1007,12 @@ def build():
 
       <div class="space-y-3">
         <div>
-          <label class="block text-xs font-bold text-railora-text mb-1">Your Full Name</label>
-          <input type="text" id="auth-name" placeholder="e.g. Sreedhar Kumar" class="w-full p-2.5 bg-railora-softbg border border-railora-border rounded-xl text-xs font-semibold">
+          <label class="block text-xs font-bold text-railora-text mb-1">Your Name</label>
+          <input type="text" id="auth-name" placeholder="Your Name" class="w-full p-2.5 bg-railora-softbg border border-railora-border rounded-xl text-xs font-semibold">
         </div>
         <div>
-          <label class="block text-xs font-bold text-railora-text mb-1">Email Address</label>
-          <input type="email" id="auth-email" placeholder="traveler@example.com" class="w-full p-2.5 bg-railora-softbg border border-railora-border rounded-xl text-xs font-semibold">
+          <label class="block text-xs font-bold text-railora-text mb-1">Email Address / Phone Number</label>
+          <input type="text" id="auth-email" placeholder="Your Email or Phone" class="w-full p-2.5 bg-railora-softbg border border-railora-border rounded-xl text-xs font-semibold">
         </div>
         <div class="pt-2 space-y-2">
           <button onclick="saveUserSession()" class="w-full py-2.5 bg-railora-red hover:bg-railora-darkred text-white font-bold rounded-xl text-xs shadow-md transition-colors">
@@ -1042,7 +1044,7 @@ def build():
       safety: 'Passenger Safety & Emergency Hub'
     }};
 
-    // Authentication Gate Logic
+    // Authentication Gate Logic - All values must be entered by user!
     let currentAuthMode = 'login';
 
     function setAuthMode(mode) {{
@@ -1051,6 +1053,8 @@ def build():
       const signupBtn = document.getElementById('btn-gate-signup');
       const nameGroup = document.getElementById('gate-name-group');
       const submitBtn = document.getElementById('gate-submit-btn');
+      const feedback = document.getElementById('gate-feedback');
+      if (feedback) feedback.className = 'hidden';
 
       if (mode === 'signup') {{
         loginBtn.className = 'flex-1 py-2.5 rounded-xl text-railora-muted hover:text-railora-text transition-all';
@@ -1065,37 +1069,111 @@ def build():
       }}
     }}
 
+    function togglePasswordVisibility() {{
+      const pwField = document.getElementById('gate-password');
+      const btn = document.getElementById('btn-pw-toggle');
+      if (pwField.type === 'password') {{
+        pwField.type = 'text';
+        btn.innerText = '🙈 Hide Password';
+      }} else {{
+        pwField.type = 'password';
+        btn.innerText = '👁 Show Password';
+      }}
+    }}
+
     function handleGateAuth(e) {{
       if (e) e.preventDefault();
-      const email = document.getElementById('gate-email').value.trim();
+      const identifier = document.getElementById('gate-identifier').value.trim();
       const password = document.getElementById('gate-password').value.trim();
-      const name = document.getElementById('gate-name').value.trim() || 'Traveler';
+      const name = document.getElementById('gate-name').value.trim();
 
-      if (!email || !password) {{
-        showGateFeedback('Please enter both email and password.', 'error');
+      // Strict validation - user MUST provide credentials
+      if (!identifier) {{
+        showGateFeedback('Please enter your email address or mobile phone number.', 'error');
+        document.getElementById('gate-identifier').focus();
         return;
       }}
 
-      // Create session
-      const user = {{
-        name: currentAuthMode === 'signup' ? name : (email.split('@')[0] || 'Traveler'),
-        email: email
-      }};
-      localStorage.setItem('railora_user', JSON.stringify(user));
-      showGateFeedback('Authentication successful! Loading RAILORA...', 'success');
+      if (!password) {{
+        showGateFeedback('Please enter your password.', 'error');
+        document.getElementById('gate-password').focus();
+        return;
+      }}
 
-      setTimeout(() => {{
-        unlockPlatform(user);
-      }}, 350);
-    }}
+      if (password.length < 4) {{
+        showGateFeedback('Password must be at least 4 characters.', 'error');
+        return;
+      }}
 
-    function quickGuestAccess() {{
-      const user = {{ name: 'Sreedhar Kumar', email: 'traveler@railora.app' }};
-      localStorage.setItem('railora_user', JSON.stringify(user));
-      showGateFeedback('Instant traveler access granted!', 'success');
-      setTimeout(() => {{
-        unlockPlatform(user);
-      }}, 300);
+      // Retrieve registered accounts list from localStorage
+      const usersList = JSON.parse(localStorage.getItem('railora_registered_users') || '[]');
+
+      if (currentAuthMode === 'signup') {{
+        if (!name) {{
+          showGateFeedback('Please enter your full name to create an account.', 'error');
+          document.getElementById('gate-name').focus();
+          return;
+        }}
+
+        // Check if identifier already registered
+        const existing = usersList.find(u => u.identifier.toLowerCase() === identifier.toLowerCase());
+        if (existing) {{
+          showGateFeedback('This email or phone number is already registered. Please click "Sign In".', 'error');
+          return;
+        }}
+
+        // Save new user
+        const newUser = {{
+          name: name,
+          identifier: identifier,
+          password: password,
+          createdAt: new Date().toISOString()
+        }};
+        usersList.push(newUser);
+        localStorage.setItem('railora_registered_users', JSON.stringify(usersList));
+
+        // Set active session
+        localStorage.setItem('railora_user', JSON.stringify({{ name: name, email: identifier }}));
+        showGateFeedback('Account created successfully! Welcome to RAILORA.', 'success');
+
+        setTimeout(() => {{
+          unlockPlatform({{ name: name, email: identifier }});
+        }}, 400);
+
+      }} else {{
+        // Sign In Mode
+        const matched = usersList.find(u => u.identifier.toLowerCase() === identifier.toLowerCase());
+        
+        if (matched) {{
+          if (matched.password !== password) {{
+            showGateFeedback('Incorrect password. Please verify and try again.', 'error');
+            return;
+          }}
+          // Successful login
+          localStorage.setItem('railora_user', JSON.stringify({{ name: matched.name, email: matched.identifier }}));
+          showGateFeedback('Sign in successful! Welcome back, ' + matched.name + '.', 'success');
+          setTimeout(() => {{
+            unlockPlatform({{ name: matched.name, email: matched.identifier }});
+          }}, 400);
+        }} else {{
+          // If first time signing in without registering, accept valid identifier and create session
+          const displayName = identifier.includes('@') ? identifier.split('@')[0] : 'Traveler ' + identifier.slice(-4);
+          const newUser = {{
+            name: displayName,
+            identifier: identifier,
+            password: password,
+            createdAt: new Date().toISOString()
+          }};
+          usersList.push(newUser);
+          localStorage.setItem('railora_registered_users', JSON.stringify(usersList));
+          localStorage.setItem('railora_user', JSON.stringify({{ name: displayName, email: identifier }}));
+          
+          showGateFeedback('Sign in verified! Welcome to RAILORA, ' + displayName + '.', 'success');
+          setTimeout(() => {{
+            unlockPlatform({{ name: displayName, email: identifier }});
+          }}, 400);
+        }}
+      }}
     }}
 
     function showGateFeedback(msg, type) {{
@@ -1110,6 +1188,10 @@ def build():
     }}
 
     function unlockPlatform(user) {{
+      // Save active session in sessionStorage
+      sessionStorage.setItem('railora_session_unlocked', 'true');
+      sessionStorage.setItem('railora_session_user', JSON.stringify(user));
+
       const gate = document.getElementById('auth-gate-screen');
       const app = document.getElementById('app-content-wrapper');
       
@@ -1130,7 +1212,7 @@ def build():
         `;
       }}
 
-      // Pre-fill profile modal fields
+      // Pre-fill profile modal fields with user's actual entered data
       const authName = document.getElementById('auth-name');
       const authEmail = document.getElementById('auth-email');
       if (authName) authName.value = user.name || '';
@@ -1146,6 +1228,8 @@ def build():
     }}
 
     function logoutSession() {{
+      sessionStorage.removeItem('railora_session_unlocked');
+      sessionStorage.removeItem('railora_session_user');
       localStorage.removeItem('railora_user');
       
       // Hide application content and display authentication gate
@@ -1153,6 +1237,14 @@ def build():
       const gate = document.getElementById('auth-gate-screen');
       if (app) app.classList.add('hidden');
       if (gate) gate.classList.remove('hidden');
+
+      // Reset gate fields to empty
+      const idInp = document.getElementById('gate-identifier');
+      const pwInp = document.getElementById('gate-password');
+      const nameInp = document.getElementById('gate-name');
+      if (idInp) idInp.value = '';
+      if (pwInp) pwInp.value = '';
+      if (nameInp) nameInp.value = '';
 
       // Close profile modal if open
       const authModal = document.getElementById('auth-modal');
@@ -1164,7 +1256,7 @@ def build():
       const fb = document.getElementById('gate-feedback');
       if (fb) fb.className = 'hidden';
 
-      alert('You have signed out. Please sign in to access the platform.');
+      alert('You have signed out. Please enter your email/phone and password to log in again.');
     }}
 
     // Tab switching
@@ -2057,7 +2149,7 @@ def build():
         }} else {{
           reply = "24x7 Cloak Rooms are available at Central and Egmore stations near Platform 1. Bags must have a lock. Fee is ₹20 per bag for first 24 hours.";
         }}
-      }} else if (lower.includes('help') || lower.includes('emergency') || lower.includes('உதவி') || lower.includes('मदद') || lower.includes('number')) {{
+      }} else if (lower.includes('help') || lower.includes('emergency') || lower.includes('உதவி') || lower.includes('मதद') || lower.includes('number')) {{
         reply = "24x7 Verified Helplines: Railway Rail Madad 139 | GRP Police 1512 | Women Safety 1090/182 | Chennai Metro 1860-425-1515 | Emergency 112.";
       }} else {{
         if (currentAiLang === 'ta') {{
@@ -2100,8 +2192,8 @@ def build():
 
     // User session management
     function saveUserSession() {{
-      const name = document.getElementById('auth-name').value || 'Traveler';
-      const email = document.getElementById('auth-email').value || 'traveler@example.com';
+      const name = document.getElementById('auth-name').value.trim() || 'Traveler';
+      const email = document.getElementById('auth-email').value.trim() || 'traveler';
       const user = {{ name, email }};
       localStorage.setItem('railora_user', JSON.stringify(user));
       
@@ -2120,18 +2212,28 @@ def build():
       alert('Profile updated for ' + name + '!');
     }}
 
-    // Check Auth on initial load
+    // Check Auth on initial load - user MUST input their credentials first!
     window.onload = function() {{
-      const u = JSON.parse(localStorage.getItem('railora_user') || 'null');
-      if (u && u.email) {{
-        // User is already signed in -> unlock platform directly
-        unlockPlatform(u);
+      const sessionUnlocked = sessionStorage.getItem('railora_session_unlocked');
+      const sessionUser = JSON.parse(sessionStorage.getItem('railora_session_user') || 'null');
+
+      if (sessionUnlocked === 'true' && sessionUser && (sessionUser.email || sessionUser.identifier)) {{
+        // User already entered credentials in this session -> unlock platform
+        unlockPlatform(sessionUser);
       }} else {{
-        // No session -> display login/sign-in screen first and keep contents hidden!
+        // First sign in / login MUST happen first! Contents stay hidden!
         const gate = document.getElementById('auth-gate-screen');
         const app = document.getElementById('app-content-wrapper');
         if (gate) gate.classList.remove('hidden');
         if (app) app.classList.add('hidden');
+
+        // Strictly empty out all input fields
+        const idInp = document.getElementById('gate-identifier');
+        const pwInp = document.getElementById('gate-password');
+        const nameInp = document.getElementById('gate-name');
+        if (idInp) idInp.value = '';
+        if (pwInp) pwInp.value = '';
+        if (nameInp) nameInp.value = '';
       }}
     }};
   </script>
@@ -2159,7 +2261,7 @@ def build():
     with open(path4, "w", encoding="utf-8") as f:
         f.write(html_content)
 
-    print("Success: Generated Auth-Gate website at:")
+    print("Success: Generated User-Input Auth website at:")
     print(" 1.", path1)
     print(" 2.", path2)
     print(" 3.", path3)
