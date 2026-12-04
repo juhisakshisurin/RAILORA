@@ -31,13 +31,16 @@ def add_cors_headers(response):
     response.headers['Expires'] = '0'
     return response
 
-# Handle OPTIONS preflight requests
-@app.route('/', defaults={'path': ''}, methods=['OPTIONS'])
-@app.route('/<path:path>', methods=['OPTIONS'])
-def handle_options(path):
-    return ('', 204)
+# Handle OPTIONS preflight requests without shadowing GET routes
+@app.before_request
+def handle_options():
+    if request.method == 'OPTIONS':
+        return ('', 204)
 
-DB_PATH = os.path.join(os.path.dirname(__file__), "railora.db")
+if os.environ.get("VERCEL"):
+    DB_PATH = "/tmp/railora.db"
+else:
+    DB_PATH = os.path.join(os.path.dirname(__file__), "railora.db")
 
 def get_db():
     conn = sqlite3.connect(DB_PATH)
@@ -136,18 +139,23 @@ def health():
         "timestamp": datetime.utcnow().isoformat()
     })
 
-# Serve root website
-@app.route('/', methods=['GET'])
-def index():
-    html_file = os.path.join(os.path.dirname(__file__), "..", "railora.html")
-    if os.path.exists(html_file):
-        return send_file(html_file)
-    return "RAILORA Backend Running. Website available at /railora.html"
+def _resolve_frontend_html():
+    root_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+    for rel_path in ("index.html", "railora.html", os.path.join("public", "index.html"), os.path.join("frontend", "index.html")):
+        candidate = os.path.join(root_dir, rel_path)
+        if os.path.exists(candidate):
+            return candidate
+    return None
 
+# Serve root website & HTML entrypoints
+@app.route('/', methods=['GET'])
+@app.route('/index.html', methods=['GET'])
 @app.route('/railora.html', methods=['GET'])
-def serve_railora():
-    html_file = os.path.join(os.path.dirname(__file__), "..", "railora.html")
-    return send_file(html_file)
+def index():
+    html_file = _resolve_frontend_html()
+    if html_file:
+        return send_file(html_file)
+    return "RAILORA Backend Running. Website available at /railora.html", 404
 
 # Auth Endpoints
 @app.route('/api/auth/register', methods=['POST'])
@@ -395,6 +403,12 @@ def handle_journeys():
 
     items = [dict(r) for r in rows]
     return jsonify({"journeys": items, "count": len(items)})
+
+# Initialize SQLite tables on WSGI import (safe for Vercel /tmp)
+try:
+    init_db()
+except Exception:
+    pass
 
 if __name__ == '__main__':
     init_db()
