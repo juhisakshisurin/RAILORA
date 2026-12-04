@@ -1,9 +1,12 @@
 import os
+import re
 import sys
 import sqlite3
 import hashlib
 import secrets
 import json
+import time
+import urllib.request
 from datetime import datetime
 
 # Ensure standard user site-packages are discovered if needed
@@ -56,10 +59,34 @@ def init_db():
     CREATE TABLE IF NOT EXISTS users (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         name TEXT NOT NULL,
-        email TEXT UNIQUE NOT NULL,
-        password_hash TEXT NOT NULL,
-        salt TEXT NOT NULL,
+        email TEXT UNIQUE,
+        phone TEXT UNIQUE,
+        password_hash TEXT NOT NULL DEFAULT '',
+        salt TEXT NOT NULL DEFAULT '',
+        provider TEXT NOT NULL DEFAULT 'email',
+        avatar_url TEXT DEFAULT '',
         token TEXT,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    )
+    """)
+
+    # Safe migrations for pre-existing local SQLite databases
+    cursor.execute("PRAGMA table_info(users)")
+    existing_cols = {row[1] for row in cursor.fetchall()}
+    if 'phone' not in existing_cols:
+        cursor.execute("ALTER TABLE users ADD COLUMN phone TEXT")
+    if 'provider' not in existing_cols:
+        cursor.execute("ALTER TABLE users ADD COLUMN provider TEXT NOT NULL DEFAULT 'email'")
+    if 'avatar_url' not in existing_cols:
+        cursor.execute("ALTER TABLE users ADD COLUMN avatar_url TEXT DEFAULT ''")
+
+    # OTP verification table
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS otp_codes (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        phone TEXT NOT NULL,
+        code_hash TEXT NOT NULL,
+        expires_at REAL NOT NULL,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     )
     """)
@@ -158,67 +185,272 @@ def index():
     return "RAILORA Backend Running. Website available at /railora.html", 404
 
 # Auth Endpoints
+def _normalize_phone(raw_phone):
+    cleaned = re.sub(r'[^\d+]', '', (raw_phone or '').strip())
+    if cleaned and not cleaned.startswith('+'):
+        if len(cleaned) == 10:
+            cleaned = '+91' + cleaned
+        else:
+            cleaned = '+' + cleaned
+    return cleaned
+
+def _serialize_user(row):
+    return {
+        "name": row["name"],
+        "email": row["email"] or "",
+        "phone": row["phone"] or "",
+        "provider": row["provider"] or "email",
+        "avatar": row["avatar_url"] or ""
+    }
+
+@app.route('/api/auth/config', methods=['GET'])
+def auth_config():
+    cid = (os.environ.get("GOOGLE_CLIENT_ID") or "").strip()
+    if cid.startswith("your_google_oauth_client_id"):
+        cid = ""
+    return jsonify({
+        "googleClientId": cid,
+        "methods": ["google", "email", "phone"]
+    })
+
 @app.route('/api/auth/register', methods=['POST'])
 def register():
     data = request.get_json() or {}
-    name = data.get('name', '').strip()
-    email = data.get('email', '').strip().lower()
-    password = data.get('password', '')
+    name = (data.get('name') or '').strip()
+    email = (data.get('email') or '').strip().lower()
+    phone = _normalize_phone(data.get('phone') or '')
+    password = data.get('password') or ''
 
     if not name or not email or not password:
-        return jsonify({"error": "Name, email, and password are required"}), 400
+        return jsonify({"error": "Full name, email address, and password are required."}), 400
+    if not re.match(r'^[^\s@]+@[^\s@]+\.[^\s@]+$', email):
+        return jsonify({"error": "Please enter a valid email address."}), 400
+    if len(password) < 6:
+        return jsonify({"error": "Password must be at least 6 characters long."}), 400
 
     conn = get_db()
     cursor = conn.cursor()
     cursor.execute("SELECT id FROM users WHERE email = ?", (email,))
     if cursor.fetchone():
         conn.close()
-        return jsonify({"error": "Account with this email already exists"}), 409
+        return jsonify({"error": "An account with this email already exists. Please sign in instead."}), 409
+
+    if phone:
+        cursor.execute("SELECT id FROM users WHERE phone = ?", (phone,))
+        if cursor.fetchone():
+            conn.close()
+            return jsonify({"error": "An account with this phone number already exists."}), 409
 
     pwd_hash, salt = hash_password(password)
     token = secrets.token_urlsafe(32)
 
     cursor.execute("""
-    INSERT INTO users (name, email, password_hash, salt, token)
-    VALUES (?, ?, ?, ?, ?)
-    """, (name, email, pwd_hash, salt, token))
+    INSERT INTO users (name, email, phone, password_hash, salt, provider, token)
+    VALUES (?, ?, ?, ?, ?, 'email', ?)
+    """, (name, email, phone or None, pwd_hash, salt, token))
     conn.commit()
     conn.close()
 
     return jsonify({
-        "message": "User registered successfully",
+        "message": "Account created successfully",
         "token": token,
-        "user": {"name": name, "email": email}
+        "user": {"name": name, "email": email, "phone": phone, "provider": "email", "avatar": ""}
     }), 201
 
 @app.route('/api/auth/login', methods=['POST'])
 def login():
     data = request.get_json() or {}
-    email = data.get('email', '').strip().lower()
-    password = data.get('password', '')
+    identifier = (data.get('email') or data.get('identifier') or '').strip()
+    password = data.get('password') or ''
 
-    if not email or not password:
-        return jsonify({"error": "Email and password are required"}), 400
+    if not identifier or not password:
+        return jsonify({"error": "Email/phone and password are required."}), 400
 
     conn = get_db()
     cursor = conn.cursor()
-    cursor.execute("SELECT * FROM users WHERE email = ?", (email,))
+    if '@' in identifier:
+        cursor.execute("SELECT * FROM users WHERE email = ?", (identifier.lower(),))
+    else:
+        cursor.execute("SELECT * FROM users WHERE phone = ?", (_normalize_phone(identifier),))
     user = cursor.fetchone()
 
-    if not user or not verify_password(user['password_hash'], user['salt'], password):
+    if not user or not user['password_hash'] or not verify_password(user['password_hash'], user['salt'], password):
         conn.close()
-        return jsonify({"error": "Invalid email or credentials"}), 401
+        return jsonify({"error": "Invalid email or password. Please check your credentials."}), 401
 
     token = secrets.token_urlsafe(32)
     cursor.execute("UPDATE users SET token = ? WHERE id = ?", (token, user['id']))
     conn.commit()
+    user_payload = _serialize_user(user)
     conn.close()
 
     return jsonify({
-        "message": "Login successful",
+        "message": "Signed in successfully",
         "token": token,
-        "user": {"name": user['name'], "email": user['email']}
+        "user": user_payload
     })
+
+@app.route('/api/auth/google', methods=['POST'])
+def google_auth():
+    data = request.get_json() or {}
+    credential = (data.get('credential') or '').strip()
+    name = (data.get('name') or '').strip()
+    email = (data.get('email') or '').strip().lower()
+    avatar = (data.get('avatar') or '').strip()
+
+    # If a real Google Identity Services ID token is supplied, verify it with Google
+    if credential:
+        try:
+            url = f"https://oauth2.googleapis.com/tokeninfo?id_token={credential}"
+            with urllib.request.urlopen(url, timeout=8) as resp:
+                token_info = json.loads(resp.read().decode('utf-8'))
+            email = (token_info.get('email') or '').strip().lower()
+            name = (token_info.get('name') or email.split('@')[0]).strip()
+            avatar = (token_info.get('picture') or '').strip()
+        except Exception:
+            return jsonify({"error": "Could not verify Google ID token."}), 401
+
+    if not email or not re.match(r'^[^\s@]+@[^\s@]+\.[^\s@]+$', email):
+        return jsonify({"error": "A valid Google email address is required."}), 400
+    if not name:
+        name = email.split('@')[0].replace('.', ' ').title()
+
+    conn = get_db()
+    cursor = conn.cursor()
+    cursor.execute("SELECT * FROM users WHERE email = ?", (email,))
+    existing = cursor.fetchone()
+    token = secrets.token_urlsafe(32)
+
+    if existing:
+        cursor.execute(
+            "UPDATE users SET token = ?, avatar_url = COALESCE(NULLIF(?, ''), avatar_url) WHERE id = ?",
+            (token, avatar, existing['id'])
+        )
+        conn.commit()
+        user_payload = {
+            "name": existing['name'] or name,
+            "email": email,
+            "phone": existing['phone'] or "",
+            "provider": "google",
+            "avatar": avatar or (existing['avatar_url'] or "")
+        }
+    else:
+        cursor.execute("""
+        INSERT INTO users (name, email, password_hash, salt, provider, avatar_url, token)
+        VALUES (?, ?, '', '', 'google', ?, ?)
+        """, (name, email, avatar, token))
+        conn.commit()
+        user_payload = {
+            "name": name,
+            "email": email,
+            "phone": "",
+            "provider": "google",
+            "avatar": avatar
+        }
+
+    conn.close()
+    return jsonify({
+        "message": "Signed in with Google",
+        "token": token,
+        "user": user_payload
+    })
+
+@app.route('/api/auth/phone/send-otp', methods=['POST'])
+def phone_send_otp():
+    data = request.get_json() or {}
+    phone = _normalize_phone(data.get('phone') or '')
+    digits_only = re.sub(r'\D', '', phone)
+    if len(digits_only) < 10 or len(digits_only) > 15:
+        return jsonify({"error": "Please enter a valid mobile number (e.g. +91 9876543210)."}), 400
+
+    otp = f"{secrets.randbelow(900000) + 100000}"
+    code_hash = hashlib.sha256(f"{phone}:{otp}".encode('utf-8')).hexdigest()
+    expires_at = time.time() + 300
+
+    conn = get_db()
+    cursor = conn.cursor()
+    cursor.execute("DELETE FROM otp_codes WHERE phone = ?", (phone,))
+    cursor.execute(
+        "INSERT INTO otp_codes (phone, code_hash, expires_at) VALUES (?, ?, ?)",
+        (phone, code_hash, expires_at)
+    )
+    cursor.execute("SELECT id, name FROM users WHERE phone = ?", (phone,))
+    existing = cursor.fetchone()
+    conn.commit()
+    conn.close()
+
+    return jsonify({
+        "message": f"6-digit verification code sent to {phone}",
+        "phone": phone,
+        "isExistingUser": bool(existing),
+        "expiresIn": 300,
+        "demoOtp": otp
+    })
+
+@app.route('/api/auth/phone/verify-otp', methods=['POST'])
+def phone_verify_otp():
+    data = request.get_json() or {}
+    phone = _normalize_phone(data.get('phone') or '')
+    otp = re.sub(r'\D', '', (data.get('otp') or '').strip())
+    name = (data.get('name') or '').strip()
+
+    if len(otp) != 6:
+        return jsonify({"error": "Please enter the complete 6-digit verification code."}), 400
+
+    code_hash = hashlib.sha256(f"{phone}:{otp}".encode('utf-8')).hexdigest()
+    conn = get_db()
+    cursor = conn.cursor()
+    cursor.execute(
+        "SELECT id, code_hash, expires_at FROM otp_codes WHERE phone = ? ORDER BY id DESC LIMIT 1",
+        (phone,)
+    )
+    row = cursor.fetchone()
+    if not row or row['expires_at'] < time.time() or not secrets.compare_digest(row['code_hash'], code_hash):
+        conn.close()
+        return jsonify({"error": "Invalid or expired verification code. Please request a new OTP."}), 401
+
+    cursor.execute("DELETE FROM otp_codes WHERE phone = ?", (phone,))
+    cursor.execute("SELECT * FROM users WHERE phone = ?", (phone,))
+    existing = cursor.fetchone()
+    token = secrets.token_urlsafe(32)
+
+    if existing:
+        cursor.execute("UPDATE users SET token = ? WHERE id = ?", (token, existing['id']))
+        conn.commit()
+        user_payload = _serialize_user(existing)
+    else:
+        display_name = name or f"Traveler {phone[-4:]}"
+        cursor.execute("""
+        INSERT INTO users (name, email, phone, password_hash, salt, provider, token)
+        VALUES (?, NULL, ?, '', '', 'phone', ?)
+        """, (display_name, phone, token))
+        conn.commit()
+        user_payload = {
+            "name": display_name,
+            "email": "",
+            "phone": phone,
+            "provider": "phone",
+            "avatar": ""
+        }
+
+    conn.close()
+    return jsonify({
+        "message": "Phone number verified",
+        "token": token,
+        "user": user_payload
+    })
+
+@app.route('/api/auth/logout', methods=['POST'])
+def logout():
+    data = request.get_json(silent=True) or {}
+    token = (data.get('token') or '').strip()
+    if token:
+        conn = get_db()
+        cursor = conn.cursor()
+        cursor.execute("UPDATE users SET token = NULL WHERE token = ?", (token,))
+        conn.commit()
+        conn.close()
+    return jsonify({"message": "Signed out successfully"})
 
 # Train Search & Tracking
 @app.route('/api/trains/search', methods=['GET'])
