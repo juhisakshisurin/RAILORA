@@ -9,3 +9,5 @@ backend/__pycache__/
 backend/*.db
 .DS_Store
 .env
+
+.vercel
