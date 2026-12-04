@@ -2,14 +2,20 @@
 
 Every journey has another way.
 
+## Live App
+https://railora-nine.vercel.app
+
 ## About
-RAILORA is a multimodal travel assistant web application. It connects intercity railway travel with urban metro lines, live train tracking, station facilities, nearby food, layover planning, disruption rescue, and a multilingual travel assistant.
+RAILORA is a multimodal travel assistant web application. It connects intercity railway travel with urban metro lines, live train tracking, station facilities, nearby food, layover planning, disruption rescue, Google/Email/Phone OTP authentication, Light/Dark themes, and a multilingual travel assistant.
 
 ## Topics
-railway, metro, chennai-metro, cmrl, journey-planner, train-tracking, multimodal-transit, travel-assistant, ai-companion, flask, tailwindcss, sqlite, open-meteo
+`railway` `metro` `indian-railways` `chennai-metro` `journey-planner` `train-tracking` `multimodal-transit` `travel-assistant` `ai-companion` `flask` `tailwindcss` `sqlite` `vercel` `dark-mode`
 
 ## Features
-- **Sidebar Navigation**: Left-hand navigation with clean operational categories.
+- **Sign Up & Login Gate**: Full-screen authentication supporting Google Account, Email & Password, and Phone Number + 6-digit OTP verification.
+- **Left Sidebar Navigation**: Sticky left-hand navigation with responsive mobile drawer and quick user profile controls.
+- **Light & Dark Theme Switch**: Instant theme switching across the auth gate, sidebar, dashboard, and train watermark, persisted in browser storage.
+- **Dashboard Train Watermark**: Full-bleed Indian Railways locomotive background watermark adapted for both Light and Dark themes.
 - **Journey Planner**: Direct and connecting train routes between major stations (MAS, MS, SBC, CBE, MDU, NDLS) with fare sorting.
 - **Train Tracking**: Live status, route progression timeline, speed, and platform information.
 - **Metro Planner**: Station-to-station route, slab fare calculation, and smart card discount.
